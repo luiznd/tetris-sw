@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⭐ Star Wars Tetris - Death Star Edition</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  /* ============================================
+     GOOGLE FONTS
+     ============================================ */
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap');
+
+  /* ============================================
+     BASE RESET
+     ============================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    overflow: hidden;
+    font-family: 'Orbitron', sans-serif;
+    color: #FFE81F;
+    cursor: crosshair;
+  }
+
+  /* ============================================
+     THREE.JS CANVAS
+     ============================================ */
+  #three-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  /* ============================================
+     GAME CONTAINER
+     ============================================ */
+  #game-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  #game-wrapper {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    pointer-events: auto;
+  }
+
+  /* ============================================
+     SIDE PANELS
+     ============================================ */
+  .side-panel {
+    background: rgba(0, 0, 0, 0.75);
+    border: 2px solid #FFE81F;
+    border-radius: 10px;
+    padding: 15px;
+    min-width: 180px;
+    box-shadow: 0 0 20px rgba(255, 232, 31, 0.3), inset 0 0 20px rgba(255, 232, 31, 0.05);
+    transition: border-color 0.6s ease, box-shadow 0.6s ease;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 900;
+    color: #FFE81F;
+    text-align: center;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px #FFE81F, 0 0 20px #ff8c00;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255, 232, 31, 0.15);
+    font-size: 12px;
+  }
+
+  .stat-label { color: #aaa; font-size: 10px; }
+
+  .stat-value {
+    color: #FFE81F;
+    font-weight: 700;
+    font-size: 14px;
+    text-shadow: 0 0 8px rgba(255, 232, 31, 0.5);
+  }
+
+  #next-piece-canvas {
+    display: block;
+    margin: 10px auto;
+    border: 1px solid rgba(255, 232, 31, 0.3);
+    border-radius: 5px;
+    background: rgba(0,0,0,0.5);
+  }
+
+  /* ============================================
+     TETRIS BOARD
+     ============================================ */
+  #tetris-board {
+    border: 3px solid #FFE81F;
+    border-radius: 5px;
+    box-shadow: 0 0 30px rgba(255, 232, 31, 0.4), 0 0 60px rgba(255, 232, 31, 0.1);
+    background: rgba(0, 0, 0, 0.85);
+    transition: border-color 0.6s ease, box-shadow 0.6s ease;
+  }
+
+  /* ============================================
+     MENU OVERLAY
+     ============================================ */
+  #menu-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.92);
+  }
+
+  #menu-overlay.hidden { display: none !important; }
+
+  /* ============================================
+     GAME OVER OVERLAY
+     ============================================ */
+  #gameover-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.92);
+  }
+
+  #gameover-overlay.active { display: flex !important; }
+
+  /* ============================================
+     VICTORY OVERLAY
+     ============================================ */
+  #victory-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.92);
+  }
+
+  #victory-overlay.active { display: flex !important; }
+
+  /* ============================================
+     PAUSE OVERLAY
+     ============================================ */
+  #pause-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 90;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.7);
+  }
+
+  #pause-overlay.active { display: flex !important; }
+
+  .pause-text {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 36px;
+    color: #FFE81F;
+    text-shadow: 0 0 30px #FFE81F;
+    animation: pauseBlink 1s ease-in-out infinite;
+  }
+
+  @keyframes pauseBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ============================================
+     TITLES & ANIMATIONS
+     ============================================ */
+  .title-main {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 42px;
+    color: #FFE81F;
+    text-shadow: 0 0 20px #FFE81F, 0 0 40px #ff8c00, 0 0 80px #ff4500;
+    margin-bottom: 10px;
+    animation: titleGlow 2s ease-in-out infinite alternate;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .title-sub {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    color: #ff4444;
+    text-shadow: 0 0 15px #ff4444;
+    margin-bottom: 40px;
+    letter-spacing: 5px;
+  }
+
+  @keyframes titleGlow {
+    from { text-shadow: 0 0 20px #FFE81F, 0 0 40px #ff8c00; }
+    to { text-shadow: 0 0 40px #FFE81F, 0 0 80px #ff8c00, 0 0 120px #ff4500; }
+  }
+
+  /* ============================================
+     BUTTONS
+     ============================================ */
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 15px 40px;
+    margin: 8px;
+    border: 2px solid #FFE81F;
+    background: rgba(255, 232, 31, 0.1);
+    color: #FFE81F;
+    cursor: pointer;
+    border-radius: 5px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    transition: all 0.3s;
+    pointer-events: auto;
+  }
+
+  .btn:hover {
+    background: rgba(255, 232, 31, 0.3);
+    box-shadow: 0 0 30px rgba(255, 232, 31, 0.5);
+    transform: scale(1.05);
+  }
+
+  .btn.danger {
+    border-color: #ff4444;
+    color: #ff4444;
+    background: rgba(255, 68, 68, 0.1);
+  }
+
+  .btn.danger:hover {
+    background: rgba(255, 68, 68, 0.3);
+    box-shadow: 0 0 30px rgba(255, 68, 68, 0.5);
+  }
+
+  .btn.small {
+    font-size: 11px;
+    padding: 10px 20px;
+    letter-spacing: 2px;
+  }
+
+  /* ============================================
+     LEVEL TRANSITION
+     ============================================ */
+  #level-transition {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 200;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.85);
+    flex-direction: column;
+  }
+
+  #level-transition.active { display: flex; }
+
+  .level-text {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 36px;
+    color: #FFE81F;
+    text-shadow: 0 0 30px #FFE81F;
+    animation: levelPulse 0.5s ease-out;
+  }
+
+  @keyframes levelPulse {
+    0% { transform: scale(3); opacity: 0; }
+    50% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ============================================
+     SCORE HISTORY
+     ============================================ */
+  #score-history {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 15px;
+    width: 100%;
+  }
+
+  #score-history::-webkit-scrollbar { width: 6px; }
+  #score-history::-webkit-scrollbar-track { background: rgba(255,232,31,0.05); }
+  #score-history::-webkit-scrollbar-thumb { background: #FFE81F; border-radius: 3px; }
+
+  .history-entry {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    font-size: 10px;
+    border-bottom: 1px solid rgba(255,232,31,0.1);
+  }
+
+  .history-entry:nth-child(odd) { background: rgba(255,232,31,0.03); }
+
+  /* ============================================
+     CONTROLS INFO
+     ============================================ */
+  .controls-info {
+    font-size: 9px;
+    color: #888;
+    margin-top: 15px;
+    line-height: 2;
+    text-align: center;
+  }
+
+  .controls-info span { color: #FFE81F; }
+
+  /* ============================================
+     LIGHTSABER BAR
+     ============================================ */
+  #lightsaber-bar {
+    width: 100%;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  #lightsaber-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00ff00, #FFE81F, #ff4444);
+    border-radius: 2px;
+    transition: width 0.3s;
+    box-shadow: 0 0 10px currentColor;
+  }
+
+  /* ============================================
+     COMBO POPUP
+     ============================================ */
+  .combo-popup {
+    position: fixed;
+    z-index: 50;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 20px;
+    color: #FFE81F;
+    text-shadow: 0 0 20px #FFE81F;
+    pointer-events: none;
+    animation: comboAnim 1.5s ease-out forwards;
+  }
+
+  @keyframes comboAnim {
+    0% { transform: translateY(0) scale(0.5); opacity: 1; }
+    100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+  }
+
+  /* ============================================
+     VADER QUOTE
+     ============================================ */
+  .vader-quote {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 10px;
+    color: #ff4444;
+    text-align: center;
+    margin: 10px 0;
+    text-shadow: 0 0 10px #ff4444;
+    line-height: 1.8;
+  }
+
+  /* ============================================
+     STATS DISPLAY
+     ============================================ */
+  #game-over-stats, #victory-stats {
+    text-align: center;
+    margin: 20px 0;
+  }
+
+  #game-over-stats .stat, #victory-stats .stat {
+    font-size: 14px;
+    margin: 8px 0;
+    color: #FFE81F;
+  }
+
+  #game-over-stats .stat span, #victory-stats .stat span {
+    font-size: 22px;
+    font-weight: 900;
+    text-shadow: 0 0 15px #FFE81F;
+  }
+
+  /* ============================================
+     FORCE LIGHTNING EFFECT
+     ============================================ */
+  .force-lightning {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 300;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(150,100,255,0.3) 0%, transparent 70%);
+  }
+
+  .force-lightning.active {
+    animation: lightning 0.3s ease-out;
+  }
+
+  @keyframes lightning {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 0; }
+  }
+
+  /* ============================================
+     RESTART BUTTON CONTAINER
+     ============================================ */
+  #restart-btn-container {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    pointer-events: auto;
+    display: none;
+  }
+
+  #restart-btn-container.visible { display: block; }
+
+  /* ============================================
+     C-3PO VICTORY ANIMATION
+     ============================================ */
+  .c3po-container {
+    text-align: center;
+    margin: 15px 0;
+  }
+
+  .c3po-head {
+    width: 90px;
+    height: 110px;
+    background: linear-gradient(145deg, #FFD700, #DAA520, #B8860B);
+    border-radius: 25px;
+    margin: 0 auto;
+    position: relative;
+    box-shadow: 0 0 40px rgba(255, 215, 0, 0.6), inset 0 0 20px rgba(0,0,0,0.3);
+    animation: c3poFloat 2.5s ease-in-out infinite;
+  }
+
+  .c3po-eye {
+    width: 16px; height: 16px;
+    background: #FF4500;
+    border-radius: 50%;
+    position: absolute;
+    top: 32px;
+    box-shadow: 0 0 12px #FF4500, 0 0 20px #FF8C00;
+    animation: c3poBlink 4s infinite;
+  }
+
+  .c3po-eye.left { left: 22px; }
+  .c3po-eye.right { right: 22px; }
+
+  .c3po-mouth {
+    width: 35px; height: 8px;
+    background: #4A2F00;
+    border-radius: 0 0 18px 18px;
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+  }
+
+  .c3po-chin {
+    width: 20px; height: 10px;
+    background: #DAA520;
+    border-radius: 0 0 10px 10px;
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .c3po-antenna {
+    width: 4px; height: 15px;
+    background: #B8860B;
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 2px;
+  }
+
+  .c3po-antenna::after {
+    content: '';
+    width: 8px; height: 8px;
+    background: #FFD700;
+    border-radius: 50%;
+    position: absolute;
+    top: -6px; left: -2px;
+    box-shadow: 0 0 10px #FFD700;
+    animation: c3poBlink 1.5s infinite alternate;
+  }
+
+  @keyframes c3poFloat {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+  }
+
+  @keyframes c3poBlink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
+  }
+
+  .congrats-text {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 22px;
+    color: #FFE81F;
+    margin-top: 15px;
+    text-shadow: 0 0 15px #FFE81F, 0 0 30px #FF8C00;
+    letter-spacing: 2px;
+    animation: congratsPulse 1.2s ease-in-out infinite alternate;
+  }
+
+  @keyframes congratsPulse {
+    from { transform: scale(1); text-shadow: 0 0 15px #FFE81F; }
+    to { transform: scale(1.05); text-shadow: 0 0 30px #FFE81F, 0 0 50px #FF8C00; }
+  }
+
+  /* ============================================
+     HOW TO PLAY
+     ============================================ */
+  #how-to-play {
+    display: none;
+    max-width: 500px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==========================================
+     THREE.JS CANVAS
+     ========================================== -->
+<canvas id="three-canvas"></canvas>
+
+<!-- ==========================================
+     FORCE LIGHTNING EFFECT
+     ========================================== -->
+<div class="force-lightning" id="force-lightning"></div>
+
+<!-- ==========================================
+     GAME CONTAINER
+     ========================================== -->
+<div id="game-container">
+  <div id="game-wrapper">
+    <!-- LEFT PANEL -->
+    <div class="side-panel" id="left-panel">
+      <div class="panel-title">⚔️ Status</div>
+      <div class="stat-row">
+        <span class="stat-label">FASE</span>
+        <span class="stat-value" id="level-display">1</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">PONTOS</span>
+        <span class="stat-value" id="score-display">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">LINHAS</span>
+        <span class="stat-value" id="lines-display">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">COMBO</span>
+        <span class="stat-value" id="combo-display">x0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">NÍVEL</span>
+        <span class="stat-value" id="speed-display">I</span>
+      </div>
+      <div id="lightsaber-bar">
+        <div id="lightsaber-fill" style="width: 100%"></div>
+      </div>
+      <div class="stat-row" style="margin-top:5px">
+        <span class="stat-label">FORÇA</span>
+        <span class="stat-value" id="force-display">100%</span>
+      </div>
+
+      <div class="panel-title" style="margin-top:15px">🎯 Próxima</div>
+      <canvas id="next-piece-canvas" width="120" height="120"></canvas>
+
+      <div class="vader-quote" id="vader-quote">"Eu sou seu pai..."</div>
+    </div>
+
+    <!-- GAME BOARD -->
+    <canvas id="tetris-board" width="300" height="600"></canvas>
+
+    <!-- RIGHT PANEL -->
+    <div class="side-panel" id="right-panel">
+      <div class="panel-title">🏆 Histórico</div>
+      <div id="score-history">
+        <div style="color:#666;font-size:10px;text-align:center;padding:20px">
+          Nenhuma partida registrada
+        </div>
+      </div>
+      <button class="btn small" style="width:100%;margin-top:10px" onclick="downloadScores()">
+        💾 Salvar TXT
+      </button>
+      <button class="btn small danger" style="width:100%;margin-top:5px" onclick="clearScores()">
+        🗑️ Limpar
+      </button>
+
+      <div class="controls-info" style="margin-top:20px">
+        <span>←→</span> Mover<br>
+        <span>↑</span> Rotacionar<br>
+        <span>↓</span> Acelerar<br>
+        <span>ESPAÇO</span> Queda Rápida<br>
+        <span>P</span> Pausar<br>
+        <span>F</span> Poder da Força
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================
+     RESTART BUTTON (VISIBLE DURING GAMEPLAY)
+     ========================================== -->
+<div id="restart-btn-container">
+  <button class="btn danger" onclick="startGame()">🔄 Reiniciar</button>
+  <button class="btn small" style="margin-left:5px" onclick="backToMenu()">🏠 Menu</button>
+</div>
+
+<!-- ==========================================
+     MENU OVERLAY
+     ========================================== -->
+<div id="menu-overlay">
+  <div class="title-main">STAR WARS<br>TETRIS</div>
+  <div class="title-sub">⚔ DEATH STAR EDITION ⚔</div>
+  <div id="menu-content">
+    <button class="btn" onclick="startGame()">🚀 Iniciar Missão</button>
+    <button class="btn" onclick="showHowToPlay()">📜 Como Jogar</button>
+  </div>
+  <div id="how-to-play">
+    <p style="font-size:12px;color:#ccc;line-height:2;margin-bottom:20px">
+      Complete linhas para destruir a Estrela da Morte!<br>
+      Cada fase aumenta a velocidade. 10 fases para vencer!<br><br>
+      <span style="color:#FFE81F">4 linhas = Destruir Setor (TETRIS!)</span><br>
+      <span style="color:#ff4444">Use o Poder da Força [F] para limpar uma linha</span><br>
+      <span style="color:#44ff44">Combos dão bônus multiplicador!</span>
+    </p>
+    <button class="btn" onclick="hideHowToPlay()">← Voltar</button>
+  </div>
+</div>
+
+<!-- ==========================================
+     GAME OVER OVERLAY
+     ========================================== -->
+<div id="gameover-overlay">
+  <div class="title-main" style="font-size:28px">GAME OVER</div>
+  <div class="vader-quote" style="margin:15px 0">"I am altering the deal. Pray I don't alter it any further."</div>
+  <div id="game-over-stats"></div>
+  <div>
+    <button class="btn" onclick="startGame()">🔄 Nova Missão</button>
+    <button class="btn" onclick="backToMenu()">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- ==========================================
+     VICTORY OVERLAY WITH C-3PO
+     ========================================== -->
+<div id="victory-overlay">
+  <div class="title-main" style="font-size:32px; color:#00ff88; text-shadow:0 0 30px #00ff88;">MISSÃO CUMPRIDA</div>
+  <div class="c3po-container">
+    <div class="c3po-head">
+      <div class="c3po-antenna"></div>
+      <div class="c3po-eye left"></div>
+      <div class="c3po-eye right"></div>
+      <div class="c3po-mouth"></div>
+      <div class="c3po-chin"></div>
+    </div>
+    <div class="congrats-text">CONGRATULATIONS!</div>
+  </div>
+  <div id="victory-stats"></div>
+  <div>
+    <button class="btn" onclick="startGame()">🔄 Jogar Novamente</button>
+    <button class="btn" onclick="backToMenu()">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- ==========================================
+     PAUSE OVERLAY
+     ========================================== -->
+<div id="pause-overlay">
+  <div style="text-align:center">
+    <div class="pause-text">⏸ PAUSADO</div>
+    <p style="color:#888;margin-top:20px;font-size:12px">Pressione <span style="color:#FFE81F">P</span> para continuar</p>
+  </div>
+</div>
+
+<!-- ==========================================
+     LEVEL TRANSITION
+     ========================================== -->
+<div id="level-transition">
+  <div class="level-text" id="level-text"></div>
+</div>
+
+<!-- ==========================================
+     MAIN GAME SCRIPT
+     ========================================== -->
+<script>
+// ============================================================
+// THREE.JS BACKGROUND SCENE
+// ============================================================
+const canvas3D = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+camera.position.set(0, 0, 50);
+
+// --- Star Field ---
+const starsGeo = new THREE.BufferGeometry();
+const starCount = 5000;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPos[i*3]   = (Math.random() - 0.5) * 1000;
+  starPos[i*3+1] = (Math.random() - 0.5) * 1000;
+  starPos[i*3+2] = (Math.random() - 0.5) * 2000 - 500;
+}
+starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.5, transparent: true, opacity: 0.8 });
+const stars = new THREE.Points(starsGeo, starsMat);
+scene.add(stars);
+
+// --- Death Star ---
+const dsGroup = new THREE.Group();
+const dsMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(15, 64, 64),
+  new THREE.MeshPhongMaterial({ color: 0x888888, shininess: 30, specular: 0x444444 })
+);
+dsGroup.add(dsMesh);
+
+// Surface panels
+for (let i = 0; i < 200; i++) {
+  const pg = new THREE.BoxGeometry(Math.random() * 0.8 + 0.2, Math.random() * 0.8 + 0.2, 0.1);
+  const pm = new THREE.MeshPhongMaterial({ color: new THREE.Color().setHSL(0, 0, 0.3 + Math.random() * 0.3) });
+  const panel = new THREE.Mesh(pg, pm);
+  const phi = Math.random() * Math.PI * 2;
+  const theta = Math.random() * Math.PI;
+  const r = 15.05;
+  panel.position.set(r * Math.sin(theta) * Math.cos(phi), r * Math.sin(theta) * Math.sin(phi), r * Math.cos(theta));
+  panel.lookAt(0, 0, 0);
+  panel.rotateX(Math.PI);
+  dsGroup.add(panel);
+}
+
+// Superlaser dish
+const dish = new THREE.Mesh(
+  new THREE.SphereGeometry(5, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.3),
+  new THREE.MeshPhongMaterial({ color: 0x666666, shininess: 50, side: THREE.DoubleSide })
+);
+dish.position.set(8, 6, 8);
+dish.rotation.set(0.5, 0.5, 0);
+dsGroup.add(dish);
+
+// Laser glow
+const laserGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(1.5, 16, 16),
+  new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.6 })
+);
+laserGlow.position.set(10, 7.5, 10);
+dsGroup.add(laserGlow);
+
+// Laser beam
+const beamMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.3, 0.8, 40, 8),
+  new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0 })
+);
+beamMesh.position.set(10, 7.5, -12);
+beamMesh.rotation.x = Math.PI / 2;
+dsGroup.add(beamMesh);
+
+dsGroup.position.set(35, -10, -40);
+dsGroup.rotation.set(0.2, -0.3, 0);
+scene.add(dsGroup);
+
+// --- TIE Fighters ---
+function createTIE(c) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(
+    new THREE.SphereGeometry(0.5, 16, 16),
+    new THREE.MeshPhongMaterial({ color: c || 0x555555, shininess: 50 })
+  ));
+  const win = new THREE.Mesh(
+    new THREE.CircleGeometry(0.25, 16),
+    new THREE.MeshBasicMaterial({ color: 0x222222 })
+  );
+  win.position.z = 0.49;
+  g.add(win);
+  const wg = new THREE.CylinderGeometry(1.5, 1.5, 0.08, 32, 1, true);
+  const wm = new THREE.MeshPhongMaterial({ color: 0x444444, side: THREE.DoubleSide });
+  const lw = new THREE.Mesh(wg, wm);
+  lw.rotation.x = Math.PI / 2;
+  lw.position.set(-1.8, 0, 0);
+  g.add(lw);
+  const rw = new THREE.Mesh(wg, wm);
+  rw.rotation.x = Math.PI / 2;
+  rw.position.set(1.8, 0, 0);
+  g.add(rw);
+  const sg = new THREE.CylinderGeometry(0.05, 0.05, 1.3, 8);
+  const sm = new THREE.MeshPhongMaterial({ color: 0x666666 });
+  const ls = new THREE.Mesh(sg, sm);
+  ls.position.set(-1.15, 0, 0);
+  g.add(ls);
+  const rs = new THREE.Mesh(sg, sm);
+  rs.position.set(1.15, 0, 0);
+  g.add(rs);
+  return g;
+}
+
+const ties = [];
+for (let i = 0; i < 5; i++) {
+  const t = createTIE();
+  t.userData = {
+    angle: Math.random() * Math.PI * 2,
+    radius: 25 + Math.random() * 15,
+    speed: 0.005 + Math.random() * 0.01,
+    y: -15 + Math.random() * 30,
+    ys: (Math.random() - 0.5) * 0.02
+  };
+  scene.add(t);
+  ties.push(t);
+}
+
+// --- X-Wings ---
+function createXWing() {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 0.3, 1.5),
+    new THREE.MeshPhongMaterial({ color: 0xcccccc })
+  ));
+  const wg = new THREE.BoxGeometry(2.5, 0.05, 0.6);
+  const wm = new THREE.MeshPhongMaterial({ color: 0xbbbbbb });
+  const w1 = new THREE.Mesh(wg, wm);
+  w1.position.set(0, 0.15, -0.2);
+  w1.rotation.z = 0.2;
+  g.add(w1);
+  const w2 = new THREE.Mesh(wg, wm);
+  w2.position.set(0, -0.15, -0.2);
+  w2.rotation.z = -0.2;
+  g.add(w2);
+  // Red tips
+  const tg = new THREE.BoxGeometry(0.3, 0.08, 0.2);
+  const tm = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+  [[-1.1, 0.15, -0.2], [1.1, 0.15, -0.2], [-1.1, -0.15, -0.2], [1.1, -0.15, -0.2]].forEach(p => {
+    const t = new THREE.Mesh(tg, tm);
+    t.position.set(...p);
+    g.add(t);
+  });
+  return g;
+}
+
+const xws = [];
+for (let i = 0; i < 3; i++) {
+  const x = createXWing();
+  x.userData = {
+    angle: Math.random() * Math.PI * 2,
+    radius: 30 + Math.random() * 10,
+    speed: 0.008 + Math.random() * 0.005,
+    y: -5 + Math.random() * 20,
+    ys: (Math.random() - 0.5) * 0.01
+  };
+  scene.add(x);
+  xws.push(x);
+}
+
+// --- Lighting ---
+scene.add(new THREE.AmbientLight(0x222233, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.position.set(50, 30, 50);
+scene.add(sun);
+const gl = new THREE.PointLight(0x00ff00, 2, 50);
+gl.position.set(10, 7.5, 10);
+scene.add(gl);
+
+// --- Nebula ---
+const nc = document.createElement('canvas');
+nc.width = 512; nc.height = 512;
+const nctx = nc.getContext('2d');
+const ng = nctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+ng.addColorStop(0, 'rgba(100,0,150,0.3)');
+ng.addColorStop(0.5, 'rgba(50,0,100,0.15)');
+ng.addColorStop(1, 'rgba(0,0,0,0)');
+nctx.fillStyle = ng;
+nctx.fillRect(0, 0, 512, 512);
+const nebula = new THREE.Mesh(
+  new THREE.PlaneGeometry(500, 500),
+  new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(nc),
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  })
+);
+nebula.position.set(-100, 50, -200);
+scene.add(nebula);
+
+// --- Animation Loop ---
+let laserActive = false, laserTimer = 0;
+
+function animate3D() {
+  requestAnimationFrame(animate3D);
+  stars.rotation.y += 0.0001;
+  stars.rotation.x += 0.00005;
+  dsGroup.rotation.y += 0.001;
+
+  // Laser beam effect
+  laserTimer += 0.01;
+  if (Math.sin(laserTimer) > 0.95 && !laserActive) {
+    laserActive = true;
+    beamMesh.material.opacity = 0.4;
+    laserGlow.material.opacity = 1;
+    gl.intensity = 5;
+    setTimeout(() => {
+      laserActive = false;
+      beamMesh.material.opacity = 0;
+      laserGlow.material.opacity = 0.6;
+      gl.intensity = 2;
+    }, 2000);
+  }
+  laserGlow.material.opacity = 0.4 + Math.sin(Date.now() * 0.005) * 0.2;
+
+  // Animate TIE Fighters
+  ties.forEach(t => {
+    t.userData.angle += t.userData.speed;
+    t.position.x = Math.cos(t.userData.angle) * t.userData.radius;
+    t.position.z = Math.sin(t.userData.angle) * t.userData.radius - 20;
+    t.userData.y += t.userData.ys;
+    t.position.y = t.userData.y;
+    t.rotation.y = -t.userData.angle + Math.PI / 2;
+  });
+
+  // Animate X-Wings
+  xws.forEach(x => {
+    x.userData.angle += x.userData.speed;
+    x.position.x = Math.cos(x.userData.angle) * x.userData.radius;
+    x.position.z = Math.sin(x.userData.angle) * x.userData.radius - 20;
+    x.userData.y += x.userData.ys;
+    x.position.y = x.userData.y;
+    x.rotation.y = -x.userData.angle + Math.PI / 2;
+  });
+
+  nebula.rotation.z += 0.0002;
+  renderer.render(scene, camera);
+}
+animate3D();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================
+// AUDIO ENGINE - Web Audio API Synthesized Sounds
+// ============================================================
+let audioCtx;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSound(type) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  switch(type) {
+    case 'move': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(200, now);
+      o.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      o.start(now); o.stop(now + 0.05);
+      break;
+    }
+    case 'rotate': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(400, now);
+      o.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      o.start(now); o.stop(now + 0.08);
+      break;
+    }
+    case 'drop': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(150, now);
+      o.frequency.exponentialRampToValueAtTime(50, now + 0.15);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      o.start(now); o.stop(now + 0.15);
+      break;
+    }
+    case 'lineclear': {
+      const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+      const g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(audioCtx.destination);
+      o1.type = 'sawtooth'; o2.type = 'square';
+      o1.frequency.setValueAtTime(100, now);
+      o1.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+      o1.frequency.exponentialRampToValueAtTime(200, now + 0.4);
+      o2.frequency.setValueAtTime(105, now);
+      o2.frequency.exponentialRampToValueAtTime(820, now + 0.1);
+      o2.frequency.exponentialRampToValueAtTime(210, now + 0.4);
+      f.type = 'bandpass'; f.frequency.setValueAtTime(500, now); f.Q.setValueAtTime(5, now);
+      g.gain.setValueAtTime(0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      o1.start(now); o2.start(now);
+      o1.stop(now + 0.4); o2.stop(now + 0.4);
+      break;
+    }
+    case 'tetris': {
+      for (let i = 0; i < 4; i++) {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(300 + i * 150, now + i * 0.1);
+        o.frequency.exponentialRampToValueAtTime(900 + i * 100, now + i * 0.1 + 0.15);
+        g.gain.setValueAtTime(0.1, now + i * 0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.3);
+        o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.3);
+      }
+      break;
+    }
+    case 'laser': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1200, now);
+      o.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.start(now); o.stop(now + 0.2);
+      break;
+    }
+    case 'explosion': {
+      const sz = audioCtx.sampleRate * 0.5;
+      const buf = audioCtx.createBuffer(1, sz, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < sz; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sz, 2);
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+      src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(1000, now);
+      f.frequency.exponentialRampToValueAtTime(100, now + 0.5);
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      src.start(now);
+      break;
+    }
+    case 'levelup': {
+      [262, 330, 392, 523, 659, 784].forEach((fr, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'square';
+        o.frequency.setValueAtTime(fr, now + i * 0.12);
+        g.gain.setValueAtTime(0.08, now + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.2);
+        o.start(now + i * 0.12);
+        o.stop(now + i * 0.12 + 0.2);
+      });
+      break;
+    }
+    case 'gameover': {
+      [392, 349, 330, 262, 220, 196].forEach((fr, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(fr, now + i * 0.3);
+        g.gain.setValueAtTime(0.1, now + i * 0.3);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.3 + 0.5);
+        o.start(now + i * 0.3);
+        o.stop(now + i * 0.3 + 0.5);
+      });
+      break;
+    }
+    case 'force': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+      o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(200, now);
+      o.frequency.exponentialRampToValueAtTime(2000, now + 0.3);
+      o.frequency.exponentialRampToValueAtTime(400, now + 0.6);
+      f.type = 'bandpass'; f.frequency.setValueAtTime(1000, now); f.Q.setValueAtTime(10, now);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      o.start(now); o.stop(now + 0.6);
+      break;
+    }
+    case 'combo': {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(500, now);
+      o.frequency.exponentialRampToValueAtTime(1500, now + 0.15);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.start(now); o.stop(now + 0.2);
+      break;
+    }
+    case 'victory': {
+      [330, 392, 440, 523, 587, 659, 784].forEach((fr, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.type = 'square';
+        o.frequency.setValueAtTime(fr, now + i * 0.15);
+        g.gain.setValueAtTime(0.08, now + i * 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.3);
+        o.start(now + i * 0.15);
+        o.stop(now + i * 0.15 + 0.3);
+      });
+      setTimeout(() => {
+        [784, 880, 988, 1047].forEach((fr, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.connect(g); g.connect(audioCtx.destination);
+          o.type = 'sine';
+          o.frequency.setValueAtTime(fr, now + i * 0.15);
+          g.gain.setValueAtTime(0.06, now + i * 0.15);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.4);
+          o.start(now + i * 0.15);
+          o.stop(now + i * 0.15 + 0.4);
+        });
+      }, 1200);
+      break;
+    }
+  }
+}
+
+// ============================================================
+// TETRIS GAME ENGINE
+// ============================================================
+const canvas = document.getElementById('tetris-board');
+const ctx = canvas.getContext('2d');
+const nextCanvas = document.getElementById('next-piece-canvas');
+const nextCtx = nextCanvas.getContext('2d');
+
+const COLS = 10;
+const ROWS = 20;
+const BLOCK = 30;
+const EMPTY = 0;
+
+// Piece colors - Star Wars themed
+const COLORS = {
+  1: '#ff4444',  // Sith Red
+  2: '#00ff00',  // Vader Green
+  3: '#FFE81F',  // Star Wars Gold
+  4: '#4488ff',  // Hologram Blue
+  5: '#ff8800',  // Tatooine Orange
+  6: '#cc44ff',  // Force Purple
+  7: '#44ffcc'   // Yoda Green
+};
+
+const GLOWS = {
+  1: 'rgba(255,68,68,0.4)',
+  2: 'rgba(0,255,0,0.4)',
+  3: 'rgba(255,232,31,0.4)',
+  4: 'rgba(68,136,255,0.4)',
+  5: 'rgba(255,136,0,0.4)',
+  6: 'rgba(204,68,255,0.4)',
+  7: 'rgba(68,255,204,0.4)'
+};
+
+// Tetromino shapes
+const PIECES = [
+  null,
+  // I piece
+  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+  // O piece
+  [[2,2],[2,2]],
+  // T piece
+  [[0,3,0],[3,3,3],[0,0,0]],
+  // S piece
+  [[0,4,4],[4,4,0],[0,0,0]],
+  // Z piece
+  [[5,5,0],[0,5,5],[0,0,0]],
+  // J piece
+  [[6,0,0],[6,6,6],[0,0,0]],
+  // L piece
+  [[0,0,7],[7,7,7],[0,0,0]]
+];
+
+// ============================================
+// LEVEL CONFIGURATIONS WITH BORDER COLORS
+// ============================================
+const LEVELS = [
+  { speed: 800,  lines: 5,  name: 'Tatooine',      quote: '"I have a bad feeling about this..."',   borderColor: '#FFE81F', glow: 'rgba(255,232,31,' },
+  { speed: 720,  lines: 10, name: 'Hoth',           quote: '"Search your feelings..."',              borderColor: '#4488ff', glow: 'rgba(68,136,255,' },
+  { speed: 640,  lines: 15, name: 'Dagobah',        quote: '"Do or do not. There is no try."',       borderColor: '#44ff88', glow: 'rgba(68,255,136,' },
+  { speed: 560,  lines: 20, name: 'Cloud City',     quote: '"I am altering the deal."',              borderColor: '#cc88ff', glow: 'rgba(204,136,255,' },
+  { speed: 480,  lines: 25, name: 'Endor',          quote: '"The Force is with you, young Skywalker."', borderColor: '#88cc44', glow: 'rgba(136,204,68,' },
+  { speed: 400,  lines: 30, name: 'Coruscant',      quote: '"So this is how liberty dies..."',       borderColor: '#ff4488', glow: 'rgba(255,68,136,' },
+  { speed: 330,  lines: 35, name: 'Mustafar',       quote: '"You were the chosen one!"',             borderColor: '#ff4400', glow: 'rgba(255,68,0,' },
+  { speed: 270,  lines: 40, name: 'Alderaan',       quote: '"The more you tighten your grip..."',    borderColor: '#88ffff', glow: 'rgba(136,255,255,' },
+  { speed: 210,  lines: 45, name: 'Yavin IV',       quote: '"Use the Force, Luke."',                borderColor: '#ff8844', glow: 'rgba(255,136,68,' },
+  { speed: 150,  lines: 50, name: 'Death Star II',  quote: '"I am your father."',                   borderColor: '#ff0000', glow: 'rgba(255,0,0,' }
+];
+
+// Game state variables
+let board, currentPiece, nextPiece;
+let score, lines, level, combo, forcePower;
+let gameRunning, gamePaused, gameOver;
+let dropInterval;
+let animRows = [];
+let animFrame = 0;
+let scoreHistory = [];
+
+// DOM element references
+const elLevel     = document.getElementById('level-display');
+const elScore     = document.getElementById('score-display');
+const elLines     = document.getElementById('lines-display');
+const elCombo     = document.getElementById('combo-display');
+const elSpeed     = document.getElementById('speed-display');
+const elForce     = document.getElementById('force-display');
+const elLFill     = document.getElementById('lightsaber-fill');
+const elQuote     = document.getElementById('vader-quote');
+const elMenu      = document.getElementById('menu-overlay');
+const elGameOver  = document.getElementById('gameover-overlay');
+const elVictory   = document.getElementById('victory-overlay');
+const elPause     = document.getElementById('pause-overlay');
+const elLevelTr   = document.getElementById('level-transition');
+const elLevelTxt  = document.getElementById('level-text');
+const elRestart   = document.getElementById('restart-btn-container');
+const elHist      = document.getElementById('score-history');
+const elGOStats   = document.getElementById('game-over-stats');
+const elVStats    = document.getElementById('victory-stats');
+const elFlash     = document.getElementById('force-lightning');
+const elBoard     = document.getElementById('tetris-board');
+const elLeft      = document.getElementById('left-panel');
+const elRight     = document.getElementById('right-panel');
+
+// ============================================
+// SCORE HISTORY MANAGEMENT
+// ============================================
+function loadScores() {
+  try {
+    const s = localStorage.getItem('sw_tetris_scores');
+    if (s) scoreHistory = JSON.parse(s);
+  } catch(e) {
+    scoreHistory = [];
+  }
+  renderHistory();
+}
+
+function saveScores() {
+  localStorage.setItem('sw_tetris_scores', JSON.stringify(scoreHistory));
+  renderHistory();
+}
+
+function renderHistory() {
+  if (scoreHistory.length === 0) {
+    elHist.innerHTML = '<div style="color:#666;font-size:10px;text-align:center;padding:20px">Nenhuma partida registrada</div>';
+    return;
+  }
+  elHist.innerHTML = scoreHistory.map((s, i) =>
+    `<div class="history-entry">
+      <span style="color:#FFE81F">#${i+1}</span>
+      <span style="color:#ccc">${s.level} - ${s.lines} linhas</span>
+      <span style="color:#FFE81F;font-weight:700">${s.score.toLocaleString()}</span>
+    </div>`
+  ).join('');
+}
+
+function addScore(entry) {
+  scoreHistory.unshift(entry);
+  if (scoreHistory.length > 50) scoreHistory.pop();
+  saveScores();
+}
+
+function downloadScores() {
+  let c = '========================================\n';
+  c += '    STAR WARS TETRIS - SCORE HISTORY\n';
+  c += '    Death Star Edition\n';
+  c += '========================================\n\n';
+  c += `Exported: ${new Date().toLocaleString('pt-BR')}\n\n`;
+  c += '# | Data | Fase | Linhas | Pontos\n';
+  c += '----------------------------------------\n';
+  scoreHistory.forEach((s, i) => {
+    c += `${String(i+1).padStart(3)} | ${s.date} | Fase ${s.level} | ${String(s.lines).padStart(6)} | ${String(s.score).padStart(8)}\n`;
+  });
+  c += '----------------------------------------\n';
+  c += `\nTotal de partidas: ${scoreHistory.length}\n`;
+  if (scoreHistory.length > 0) {
+    const best = scoreHistory.reduce((a, b) => a.score > b.score ? a : b);
+    c += `Melhor pontuação: ${best.score} (Fase ${best.level})\n`;
+    c += `Total de linhas: ${scoreHistory.reduce((a, b) => a + b.lines, 0)}\n`;
+  }
+  c += '========================================\nMay the Force be with you!';
+  const blob = new Blob([c], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'star_wars_tetris_scores.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function clearScores() {
+  if (confirm('Limpar todo o histórico?')) {
+    scoreHistory = [];
+    saveScores();
+  }
+}
+
+// ============================================
+// BOARD & PIECE FUNCTIONS
+// ============================================
+function createBoard() {
+  board = [];
+  for (let r = 0; r < ROWS; r++) {
+    board[r] = new Array(COLS).fill(EMPTY);
+  }
+}
+
+function randomPiece() {
+  const id = Math.floor(Math.random() * 7) + 1;
+  const shape = PIECES[id].map(row => [...row]);
+  return {
+    shape: shape,
+    id: id,
+    x: Math.floor((COLS - shape[0].length) / 2),
+    y: 0
+  };
+}
+
+function rotatePieceShape(piece) {
+  const n = piece.shape.length;
+  const rotated = [];
+  for (let i = 0; i < n; i++) {
+    rotated[i] = [];
+    for (let j = 0; j < n; j++) {
+      rotated[i][j] = piece.shape[n - 1 - j][i];
+    }
+  }
+  return rotated;
+}
+
+function isValid(piece, shape, ox, oy) {
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (shape[r][c]) {
+        const nx = piece.x + c + ox;
+        const ny = piece.y + r + oy;
+        if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+        if (ny >= 0 && board[ny][nx]) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function lockPiece() {
+  for (let r = 0; r < currentPiece.shape.length; r++) {
+    for (let c = 0; c < currentPiece.shape[r].length; c++) {
+      if (currentPiece.shape[r][c]) {
+        const y = currentPiece.y + r;
+        const x = currentPiece.x + c;
+        if (y < 0) {
+          endGame();
+          return;
+        }
+        board[y][x] = currentPiece.id;
+      }
+    }
+  }
+  playSound('drop');
+  checkLines();
+}
+
+// ============================================
+// LINE CLEARING & LEVEL SYSTEM
+// ============================================
+function checkLines() {
+  let cleared = [];
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(cell => cell !== EMPTY)) {
+      cleared.push(r);
+    }
+  }
+
+  if (cleared.length > 0) {
+    combo++;
+    if (combo > 1) playSound('combo');
+
+    const base = [0, 100, 300, 500, 800];
+    const pts = base[cleared.length] * (1 + combo * 0.2) * (level + 1);
+    score += Math.floor(pts);
+    lines += cleared.length;
+    forcePower = Math.min(100, forcePower + cleared.length * 10);
+
+    animRows = cleared;
+    animFrame = 0;
+
+    if (cleared.length === 4) {
+      playSound('tetris');
+      showPopup('TETRIS!');
+    } else {
+      playSound('lineclear');
+    }
+
+    setTimeout(() => {
+      cleared.sort((a, b) => a - b);
+      for (let i = cleared.length - 1; i >= 0; i--) {
+        board.splice(cleared[i], 1);
+        board.unshift(new Array(COLS).fill(EMPTY));
+      }
+      animRows = [];
+      checkLevelUp();
+    }, 300);
+  } else {
+    combo = 0;
+  }
+
+  spawnPiece();
+  updateUI();
+}
+
+function checkLevelUp() {
+  if (lines >= LEVELS[level].lines) {
+    if (level < 9) {
+      level++;
+      updateBoardTheme();
+      playSound('levelup');
+
+      // Flash effect
+      elFlash.classList.add('active');
+      setTimeout(() => elFlash.classList.remove('active'), 300);
+
+      // Level transition screen
+      elLevelTr.classList.add('active');
+      elLevelTxt.textContent = `FASE ${level + 1} - ${LEVELS[level].name}`;
+      elQuote.textContent = LEVELS[level].quote;
+      setTimeout(() => elLevelTr.classList.remove('active'), 2000);
+
+      startDrop();
+    } else {
+      showVictory();
+    }
+  }
+}
+
+function spawnPiece() {
+  currentPiece = nextPiece || randomPiece();
+  nextPiece = randomPiece();
+  if (!isValid(currentPiece, currentPiece.shape, 0, 0)) {
+    endGame();
+    return;
+  }
+  drawNextPiece();
+}
+
+function getGhostY() {
+  let gy = currentPiece.y;
+  while (isValid(currentPiece, currentPiece.shape, 0, gy - currentPiece.y + 1)) {
+    gy++;
+  }
+  return gy;
+}
+
+// ============================================
+// PLAYER ACTIONS
+// ============================================
+function hardDrop() {
+  let dropped = 0;
+  while (isValid(currentPiece, currentPiece.shape, 0, 1)) {
+    currentPiece.y++;
+    dropped++;
+  }
+  score += dropped * 2;
+  playSound('laser');
+  lockPiece();
+  updateUI();
+}
+
+function useForcePower() {
+  if (forcePower >= 50) {
+    forcePower -= 50;
+    playSound('force');
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (board[r].some(cell => cell !== EMPTY)) {
+        animRows = [r];
+        animFrame = 0;
+        score += 200 * (level + 1);
+        lines++;
+        setTimeout(() => {
+          board.splice(r, 1);
+          board.unshift(new Array(COLS).fill(EMPTY));
+          animRows = [];
+          checkLevelUp();
+          updateUI();
+        }, 300);
+        break;
+      }
+    }
+    elFlash.classList.add('active');
+    setTimeout(() => elFlash.classList.remove('active'), 300);
+    updateUI();
+  }
+}
+
+function showPopup(text) {
+  const p = document.createElement('div');
+  p.className = 'combo-popup';
+  p.textContent = text;
+  const rect = canvas.getBoundingClientRect();
+  p.style.left = (rect.left + rect.width / 2 - 60) + 'px';
+  p.style.top = (rect.top + rect.height / 2) + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1500);
+}
+
+// ============================================
+// DRAWING FUNCTIONS
+// ============================================
+function drawBlock(context, x, y, colorId, size, alpha = 1, ghost = false) {
+  const color = COLORS[colorId];
+  const glow = GLOWS[colorId];
+  const px = x * size;
+  const py = y * size;
+  const inset = 2;
+
+  context.globalAlpha = alpha;
+
+  if (ghost) {
+    context.strokeStyle = color;
+    context.lineWidth = 1.5;
+    context.globalAlpha = 0.3;
+    context.strokeRect(px + inset, py + inset, size - inset * 2, size - inset * 2);
+    context.globalAlpha = alpha;
+    return;
+  }
+
+  // Glow effect
+  context.shadowColor = glow;
+  context.shadowBlur = 8;
+
+  // Main block
+  context.fillStyle = color;
+  context.fillRect(px + inset, py + inset, size - inset * 2, size - inset * 2);
+
+  // Highlight
+  context.shadowBlur = 0;
+  context.fillStyle = 'rgba(255,255,255,0.25)';
+  context.fillRect(px + inset, py + inset, size - inset * 2, (size - inset * 2) * 0.3);
+
+  // Inner border
+  context.strokeStyle = 'rgba(255,255,255,0.15)';
+  context.lineWidth = 1;
+  context.strokeRect(px + inset + 1, py + inset + 1, size - inset * 2 - 2, size - inset * 2 - 2);
+
+  // Star emblem
+  context.fillStyle = 'rgba(0,0,0,0.2)';
+  context.font = `${size * 0.35}px Arial`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText('★', px + size / 2, py + size / 2 + 1);
+
+  context.globalAlpha = 1;
+  context.shadowBlur = 0;
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,232,31,0.06)';
+  ctx.lineWidth = 0.5;
+  for (let r = 0; r <= ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * BLOCK);
+    ctx.lineTo(canvas.width, r * BLOCK);
+    ctx.stroke();
+  }
+  for (let c = 0; c <= COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(c * BLOCK, 0);
+    ctx.lineTo(c * BLOCK, canvas.height);
+    ctx.stroke();
+  }
+
+  // Board cells
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c]) {
+        let a = 1;
+        if (animRows.includes(r)) {
+          a = Math.max(0, 1 - animFrame / 15);
+        }
+        drawBlock(ctx, c, r, board[r][c], BLOCK, a);
+      }
+    }
+  }
+
+  // Ghost piece
+  if (currentPiece && !gameOver && gameRunning) {
+    const gy = getGhostY();
+    if (gy !== currentPiece.y) {
+      for (let r = 0; r < currentPiece.shape.length; r++) {
+        for (let c = 0; c < currentPiece.shape[r].length; c++) {
+          if (currentPiece.shape[r][c]) {
+            drawBlock(ctx, currentPiece.x + c, gy + r, currentPiece.id, BLOCK, 1, true);
+          }
+        }
+      }
+    }
+  }
+
+  // Current piece
+  if (currentPiece && !gameOver && gameRunning) {
+    for (let r = 0; r < currentPiece.shape.length; r++) {
+      for (let c = 0; c < currentPiece.shape[r].length; c++) {
+        if (currentPiece.shape[r][c]) {
+          drawBlock(ctx, currentPiece.x + c, currentPiece.y + r, currentPiece.id, BLOCK);
+        }
+      }
+    }
+  }
+
+  if (animRows.length > 0) animFrame++;
+}
+
+function drawNextPiece() {
+  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!nextPiece) return;
+  const shape = nextPiece.shape;
+  const size = 25;
+  const ox = (nextCanvas.width - shape[0].length * size) / 2;
+  const oy = (nextCanvas.height - shape.length * size) / 2;
+
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (shape[r][c]) {
+        const px = ox + c * size;
+        const py = oy + r * size;
+        nextCtx.shadowColor = GLOWS[nextPiece.id];
+        nextCtx.shadowBlur = 6;
+        nextCtx.fillStyle = COLORS[nextPiece.id];
+        nextCtx.fillRect(px + 2, py + 2, size - 4, size - 4);
+        nextCtx.shadowBlur = 0;
+        nextCtx.fillStyle = 'rgba(255,255,255,0.2)';
+        nextCtx.fillRect(px + 2, py + 2, size - 4, (size - 4) * 0.3);
+        nextCtx.fillStyle = 'rgba(0,0,0,0.2)';
+        nextCtx.font = `${size * 0.3}px Arial`;
+        nextCtx.textAlign = 'center';
+        nextCtx.textBaseline = 'middle';
+        nextCtx.fillText('★', px + size / 2, py + size / 2 + 1);
+      }
+    }
+  }
+}
+
+// ============================================
+// UI UPDATE FUNCTIONS
+// ============================================
+function updateUI() {
+  elLevel.textContent = level + 1;
+  elScore.textContent = score.toLocaleString();
+  elLines.textContent = lines;
+  elCombo.textContent = combo > 0 ? `x${combo}` : '-';
+  elSpeed.textContent = toRoman(level + 1);
+  elForce.textContent = `${forcePower}%`;
+  elLFill.style.width = `${forcePower}%`;
+}
+
+function toRoman(n) {
+  return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || n;
+}
+
+// ============================================
+// DYNAMIC BORDER THEME PER LEVEL
+// ============================================
+function updateBoardTheme() {
+  const theme = LEVELS[level];
+  const col = theme.borderColor;
+  const glowBase = theme.glow;
+
+  // Update board border
+  elBoard.style.borderColor = col;
+  elBoard.style.boxShadow = `0 0 30px ${glowBase}0.4), 0 0 60px ${glowBase}0.1)`;
+
+  // Update left panel
+  elLeft.style.borderColor = col;
+  elLeft.style.boxShadow = `0 0 20px ${glowBase}0.3), inset 0 0 20px ${glowBase}0.05)`;
+
+  // Update right panel
+  elRight.style.borderColor = col;
+  elRight.style.boxShadow = `0 0 20px ${glowBase}0.3), inset 0 0 20px ${glowBase}0.05)`;
+}
+
+// ============================================
+// GAME LOOP - DROP INTERVAL
+// ============================================
+function startDrop() {
+  if (dropInterval) clearInterval(dropInterval);
+  const speed = LEVELS[level].speed;
+  dropInterval = setInterval(() => {
+    if (!gamePaused && !gameOver && gameRunning && currentPiece) {
+      if (isValid(currentPiece, currentPiece.shape, 0, 1)) {
+        currentPiece.y++;
+      } else {
+        lockPiece();
+      }
+      drawBoard();
+    }
+  }, speed);
+}
+
+function moveLeft() {
+  if (isValid(currentPiece, currentPiece.shape, -1, 0)) {
+    currentPiece.x--;
+    playSound('move');
+    drawBoard();
+  }
+}
+
+function moveRight() {
+  if (isValid(currentPiece, currentPiece.shape, 1, 0)) {
+    currentPiece.x++;
+    playSound('move');
+    drawBoard();
+  }
+}
+
+function rotatePiece() {
+  const rotated = rotatePieceShape(currentPiece);
+  const kicks = [0, -1, 1, -2, 2];
+  for (const kick of kicks) {
+    if (isValid(currentPiece, rotated, kick, 0)) {
+      currentPiece.shape = rotated;
+      currentPiece.x += kick;
+      playSound('rotate');
+      drawBoard();
+      return;
+    }
+  }
+}
+
+function softDrop() {
+  if (isValid(currentPiece, currentPiece.shape, 0, 1)) {
+    currentPiece.y++;
+    score += 1;
+    drawBoard();
+    updateUI();
+  }
+}
+
+// ============================================
+// KEYBOARD CONTROLS
+// ============================================
+document.addEventListener('keydown', (e) => {
+  if (!gameRunning || gameOver) return;
+
+  if (e.key === 'p' || e.key === 'P') {
+    togglePause();
+    return;
+  }
+
+  if (gamePaused) return;
+
+  switch (e.key) {
+    case 'ArrowLeft':
+      e.preventDefault();
+      moveLeft();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      moveRight();
+      break;
+    case 'ArrowDown':
+      e.preventDefault();
+      softDrop();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      rotatePiece();
+      break;
+    case ' ':
+      e.preventDefault();
+      hardDrop();
+      break;
+    case 'f':
+    case 'F':
+      useForcePower();
+      break;
+  }
+});
+
+function togglePause() {
+  gamePaused = !gamePaused;
+  if (gamePaused) {
+    clearInterval(dropInterval);
+    elPause.classList.add('active');
+  } else {
+    elPause.classList.remove('active');
+    startDrop();
+  }
+}
+
+// ============================================
+// GAME FLOW FUNCTIONS
+// ============================================
+function startGame() {
+  initAudio();
+
+  // Reset all state
+  createBoard();
+  score = 0;
+  lines = 0;
+  level = 0;
+  combo = 0;
+  forcePower = 100;
+  gameOver = false;
+  gamePaused = false;
+  gameRunning = true;
+  animRows = [];
+  animFrame = 0;
+
+  // Clear existing interval
+  if (dropInterval) {
+    clearInterval(dropInterval);
+    dropInterval = null;
+  }
+
+  // Spawn pieces
+  nextPiece = randomPiece();
+  spawnPiece();
+  updateUI();
+  updateBoardTheme();
+
+  // Hide all overlays
+  elMenu.classList.add('hidden');
+  elGameOver.classList.remove('active');
+  elVictory.classList.remove('active');
+  elPause.classList.remove('active');
+
+  // Show restart button
+  elRestart.classList.add('visible');
+
+  // Show quote
+  elQuote.textContent = LEVELS[0].quote;
+
+  // START DROPPING IMMEDIATELY
+  startDrop();
+  drawBoard();
+
+  playSound('laser');
+}
+
+function endGame() {
+  gameRunning = false;
+  gameOver = true;
+  if (dropInterval) {
+    clearInterval(dropInterval);
+    dropInterval = null;
+  }
+
+  playSound('explosion');
+  setTimeout(() => playSound('gameover'), 500);
+
+  addScore({
+    score: score,
+    level: level + 1,
+    lines: lines,
+    date: new Date().toLocaleString('pt-BR')
+  });
+
+  elRestart.classList.remove('visible');
+
+  setTimeout(() => {
+    elGameOver.classList.add('active');
+    elGOStats.innerHTML = `
+      <div class="stat">Pontuação: <span>${score.toLocaleString()}</span></div>
+      <div class="stat">Fase: <span>${toRoman(level + 1)}</span></div>
+      <div class="stat">Linhas: <span>${lines}</span></div>
+      <div class="stat">Local: <span>${LEVELS[level].name}</span></div>
+      <div class="stat">Max Combo: <span>x${combo}</span></div>
+    `;
+  }, 800);
+}
+
+function showVictory() {
+  gameRunning = false;
+  gameOver = true;
+  if (dropInterval) {
+    clearInterval(dropInterval);
+    dropInterval = null;
+  }
+
+  playSound('victory');
+  elFlash.classList.add('active');
+  setTimeout(() => elFlash.classList.remove('active'), 400);
+
+  addScore({
+    score: score,
+    level: 10,
+    lines: lines,
+    date: new Date().toLocaleString('pt-BR')
+  });
+
+  elRestart.classList.remove('visible');
+
+  setTimeout(() => {
+    elVictory.classList.add('active');
+    elVStats.innerHTML = `
+      <div class="stat">Pontuação Final: <span>${score.toLocaleString()}</span></div>
+      <div class="stat">Linhas Destruidas: <span>${lines}</span></div>
+      <div class="stat">A Aliança venceu!</div>
+    `;
+  }, 500);
+}
+
+function backToMenu() {
+  gameRunning = false;
+  if (dropInterval) {
+    clearInterval(dropInterval);
+    dropInterval = null;
+  }
+  elGameOver.classList.remove('active');
+  elVictory.classList.remove('active');
+  elPause.classList.remove('active');
+  elMenu.classList.remove('hidden');
+  elRestart.classList.remove('visible');
+}
+
+function showHowToPlay() {
+  document.getElementById('menu-content').style.display = 'none';
+  document.getElementById('how-to-play').style.display = 'block';
+}
+
+function hideHowToPlay() {
+  document.getElementById('menu-content').style.display = 'block';
+  document.getElementById('how-to-play').style.display = 'none';
+}
+
+// ============================================
+// RENDER LOOP
+// ============================================
+function gameLoop() {
+  drawBoard();
+  requestAnimationFrame(gameLoop);
+}
+
+// ============================================
+// TOUCH CONTROLS (MOBILE)
+// ============================================
+let tsx = 0, tsy = 0, tst = 0;
+
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  tsx = e.touches[0].clientX;
+  tsy = e.touches[0].clientY;
+  tst = Date.now();
+});
+
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  if (!gameRunning || gameOver || gamePaused) return;
+  const dx = e.changedTouches[0].clientX - tsx;
+  const dy = e.changedTouches[0].clientY - tsy;
+  const dt = Date.now() - tst;
+
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 20 && dt < 200) {
+    rotatePiece();
+  } else if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 30) moveRight();
+    else if (dx < -30) moveLeft();
+  } else {
+    if (dy > 50) hardDrop();
+    else if (dy > 20) softDrop();
+  }
+});
+
+// ============================================
+// INITIALIZATION
+// ============================================
+loadScores();
+createBoard();
+gameLoop();
+</script>
+</body>
+</html>
